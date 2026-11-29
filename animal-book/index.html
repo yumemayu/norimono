@@ -78,6 +78,20 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
  .pager { margin:7px 0 }
  .pager button { min-height:48px; font-size:1.8rem }
 }
+@media(prefers-reduced-motion:no-preference) {
+.card.active[data-action="hug"] img { animation:hug .8s ease-in-out }
+.card.active[data-action="curl"] img { animation:curl .8s ease-in-out }
+.card.active[data-action="gallop"] img { animation:gallop .8s ease-in-out }
+.card.active[data-action="thump"] img { animation:thump .8s ease-in-out }
+.card.active[data-action="leap"] img { animation:leap .85s ease-in-out }
+.card.active[data-action="fan"] img { animation:fan .8s ease-in-out }
+}
+@keyframes hug { 45% { transform:rotate(-9deg) scale(.93) } }
+@keyframes curl { 45% { transform:rotate(35deg) scale(.77) } }
+@keyframes gallop { 30% { transform:translate(-8px,-9px) } 70% { transform:translate(12px,-7px) } }
+@keyframes thump { 30%,65% { transform:scale(1.12,.96) } 45%,80% { transform:scale(.97,1.05) } }
+@keyframes leap { 45% { transform:translateY(-22px) rotate(-7deg) } }
+@keyframes fan { 35% { transform:scaleX(.78) } 65% { transform:scaleX(1.12) } }
 </style>
 <link rel="stylesheet" href="../assets/toddler-controls.css?v=6">
 <link rel="stylesheet" href="../assets/train-game-links.css?v=2">
@@ -140,7 +154,14 @@ const moreAnimals = [
   ['penguin','ぺんぎん','よちよち','Penguin','Waddle waddle'],
   ['otter','らっこ','ぷかぷか','Sea otter','Float float'],
   ['seal','あざらし','すいすい','Seal','Swim swim'],
-  ['turtle','かめ','のそのそ','Turtle','Slow and steady']
+  ['turtle','かめ','のそのそ','Turtle','Slow and steady'],
+  ["koala","こあら","きに ぎゅっ","Koala","Hug the tree"],
+  ["hedgehog","はりねずみ","くるん","Hedgehog","Curl up"],
+  ["frog","かえる","けろけろ","Frog","Ribbit ribbit"],
+  ["horse","うま","ひひーん","Horse","Neigh"],
+  ["gorilla","ごりら","むねを とんとん","Gorilla","Thump thump"],
+  ["kangaroo","かんがるー","ぴょーん","Kangaroo","Big hop"],
+  ["peacock","くじゃく","はねを ぱっ","Peacock","Fan the feathers"]
 ];
 const colors = ['#ffe6b9','#ffe1e4','#ffead3','#e9dffc','#e0f0ce'];
 moreAnimals.forEach(([id,ja,imitateJa,en,imitateEn],index) => {
@@ -169,7 +190,8 @@ const foodByAnimal = {
 };
 const actionByAnimal = {
   elephant:'stretch', giraffe:'stretch', lion:'roar', dolphin:'hop',
-  penguin:'wiggle', otter:'swim', seal:'swim', turtle:'crawl'
+  penguin:'wiggle', otter:'swim', seal:'swim', turtle:'crawl',
+  koala:'hug', hedgehog:'curl', frog:'hop', horse:'gallop', gorilla:'thump', kangaroo:'leap', peacock:'fan'
 };
 
 let page = 0;
