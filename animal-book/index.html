@@ -96,9 +96,9 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
 const animals = [
   { id:'dog', ja:['いぬ','わんわん'], en:['Dog','Woof woof'], color:'#ffe6b9' },
   { id:'cat', ja:['ねこ','にゃんにゃん'], en:['Cat','Meow meow'], color:'#ffe1e4' },
-  { id:'squirrel', ja:['りす','どんぐり、もぐもぐ'], en:['Squirrel','Acorn, munch munch'], color:'#ffead3' },
+  { id:'squirrel', ja:['りす','どんぐり'], en:['Squirrel','Acorn'], color:'#ffead3' },
   { id:'rabbit', ja:['うさぎ','ぴょんぴょん'], en:['Rabbit','Hop hop'], color:'#e9dffc' },
-  { id:'hamster', ja:['はむすたー', 'たね、もぐもぐ'], en:['Hamster','Seeds, munch munch'], color:'#e0f0ce' }
+  { id:'hamster', ja:['はむすたー', 'たね'], en:['Hamster','Seeds'], color:'#e0f0ce' }
 ];
 const labels = {
   ja:{ title:'どうぶつずかん', home:'🏠 ホーム', vehicles:'🚃 のりものずかん', hint:'すきな どうぶつを タップ！', settings:'おとなのせってい', mode:'よみあげ', both:'りょうほう', name:'なまえ', imitate:'まねっこ', on:'🔊 おとあり', off:'🔇 おとなし', lang:'English', error:'よみあげを さいせいできませんでした' },
@@ -113,8 +113,8 @@ const moreAnimals = [
   ['elephant','ぞう','ぱおーん','Elephant','Toot toot'],
   ['giraffe','きりん','くびが ながいね','Giraffe','Stretch up high'],
   ['lion','らいおん','がおー','Lion','Roar'],
-  ['panda','ぱんだ','ささを もぐもぐ','Panda','Bamboo, munch munch'],
-  ['monkey','さる','バナナ、もぐもぐ','Monkey','Banana, munch munch'],
+  ['panda','ぱんだ','ささ','Panda','Bamboo'],
+  ['monkey','さる','バナナ','Monkey','Banana'],
   ['dolphin','いるか','じゃーんぷ','Dolphin','Splash'],
   ['penguin','ぺんぎん','よちよち','Penguin','Waddle waddle'],
   ['otter','らっこ','ぷかぷか','Sea otter','Float float'],
@@ -164,52 +164,7 @@ let mode = modes.includes(savedMode) ? savedMode : 'both';
 let sound = readSetting('norimono-animal-sound') !== 'off';
 let utterance;
 let active;
-let biteAudio;
-let biteOutput;
-let biteRequest = 0;
-
-function playBites() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
-  biteAudio ??= new Audio();
-  const request = biteRequest;
-  biteAudio.resume().then(() => {
-    if (request !== biteRequest) return;
-    const output = biteAudio.createGain();
-    output.gain.value = .11;
-    output.connect(biteAudio.destination);
-    biteOutput = output;
-    const sample = biteAudio.createBuffer(1, Math.ceil(biteAudio.sampleRate * .09), biteAudio.sampleRate);
-    const data = sample.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      data[i] = (2 * Math.random() - 1) * Math.sin(Math.PI * i / data.length) ** 2;
-    }
-    const start = biteAudio.currentTime + .74;
-    for (const [offset, frequency] of [[0,410],[.15,320],[.30,365]]) {
-      const bite = biteAudio.createBufferSource();
-      const filter = biteAudio.createBiquadFilter();
-      bite.buffer = sample;
-      filter.type = 'lowpass';
-      filter.frequency.value = frequency;
-      bite.connect(filter);
-      filter.connect(output);
-      bite.onended = () => {
-        bite.disconnect();
-        filter.disconnect();
-        if (offset === .30 && biteOutput === output) {
-          output.disconnect();
-          biteOutput = null;
-        }
-      };
-      bite.start(start + offset);
-    }
-  }).catch(() => {});
-}
-
 function stopVoice() {
-  biteRequest++;
-  biteOutput?.disconnect();
-  biteOutput = null;
   utterance = null;
   window.speechSynthesis?.cancel();
 }
@@ -225,7 +180,6 @@ function play(animal, card) {
   const parts = { name:[name], imitate:[imitation], both:[name, imitation] }[mode];
   byId('caption').textContent = parts.join(lang === 'ja' ? '。' : '. ') + (lang === 'ja' ? '！' : '!');
   if (!sound) return;
-  if (foodByAnimal[animal.id]) playBites();
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
     byId('status').textContent = labels[lang].error;
     return;
