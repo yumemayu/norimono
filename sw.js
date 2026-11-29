@@ -1,7 +1,7 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'offline:' + scope.pathname + ':';
 const live = prefix + 'visited';
-const pack = prefix + 'games-animal-book-v2';
+const pack = prefix + 'games-animal-book-v3';
 const marker = new URL('offline-ready', scope).href;
 const files = [
   "animal-book/food-sprites.webp",

@@ -164,7 +164,52 @@ let mode = modes.includes(savedMode) ? savedMode : 'both';
 let sound = readSetting('norimono-animal-sound') !== 'off';
 let utterance;
 let active;
+let biteAudio;
+let biteOutput;
+let biteRequest = 0;
+
+function playBites() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  biteAudio ??= new Audio();
+  const request = biteRequest;
+  biteAudio.resume().then(() => {
+    if (request !== biteRequest) return;
+    const output = biteAudio.createGain();
+    output.gain.value = .11;
+    output.connect(biteAudio.destination);
+    biteOutput = output;
+    const sample = biteAudio.createBuffer(1, Math.ceil(biteAudio.sampleRate * .09), biteAudio.sampleRate);
+    const data = sample.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (2 * Math.random() - 1) * Math.sin(Math.PI * i / data.length) ** 2;
+    }
+    const start = biteAudio.currentTime + .74;
+    for (const [offset, frequency] of [[0,410],[.15,320],[.30,365]]) {
+      const bite = biteAudio.createBufferSource();
+      const filter = biteAudio.createBiquadFilter();
+      bite.buffer = sample;
+      filter.type = 'lowpass';
+      filter.frequency.value = frequency;
+      bite.connect(filter);
+      filter.connect(output);
+      bite.onended = () => {
+        bite.disconnect();
+        filter.disconnect();
+        if (offset === .30 && biteOutput === output) {
+          output.disconnect();
+          biteOutput = null;
+        }
+      };
+      bite.start(start + offset);
+    }
+  }).catch(() => {});
+}
+
 function stopVoice() {
+  biteRequest++;
+  biteOutput?.disconnect();
+  biteOutput = null;
   utterance = null;
   window.speechSynthesis?.cancel();
 }
@@ -180,6 +225,7 @@ function play(animal, card) {
   const parts = { name:[name], imitate:[imitation], both:[name, imitation] }[mode];
   byId('caption').textContent = parts.join(lang === 'ja' ? '。' : '. ') + (lang === 'ja' ? '！' : '!');
   if (!sound) return;
+  if (foodByAnimal[animal.id]) playBites();
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
     byId('status').textContent = labels[lang].error;
     return;
