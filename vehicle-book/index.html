@@ -159,8 +159,9 @@ const effectNotes = {
   crane: [[0, 540, 710, .17, 'sine'], [.17, 710, 850, .16, 'sine']]
 };
 function stopVoice() {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const wasSpeaking = Boolean(utterance);
   utterance = null;
+  if (wasSpeaking && 'speechSynthesis' in window) speechSynthesis.cancel();
 }
 function stopEffect() {
   activeEffect?.disconnect();
@@ -207,7 +208,7 @@ function sound(effect = 'tap') {
     stopEffect();
   }
 }
-function speak(vehicle){stopVoice();if(muted)return;if(!('speechSynthesis'in window)){$('#voice-status').textContent=lang==='ja'?'このブラウザでは なまえの よみあげが つかえません':'Name audio is unavailable in this browser.';return;}utterance=new SpeechSynthesisUtterance(vehicle[lang]);utterance.lang=lang==='ja'?'ja-JP':'en-US';utterance.volume=norimonoAudio.volume;utterance.rate=.82;utterance.pitch=1.08;const voice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(lang));if(voice)utterance.voice=voice;utterance.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))$('#voice-status').textContent=lang==='ja'?'よみあげを さいせいできませんでした':'Name audio could not play.';};speechSynthesis.speak(utterance);}
+function speak(vehicle){stopVoice();if(muted)return;if(!('speechSynthesis'in window)){$('#voice-status').textContent=lang==='ja'?'このブラウザでは なまえの よみあげが つかえません':'Name audio is unavailable in this browser.';return;}utterance=new SpeechSynthesisUtterance(vehicle[lang]);utterance.lang=lang==='ja'?'ja-JP':'en-US';utterance.volume=norimonoAudio.volume;utterance.rate=.82;utterance.pitch=1.08;const spoken=utterance;spoken.onend=()=>{if(utterance===spoken)utterance=null;};spoken.onerror=()=>{if(utterance!==spoken)return;utterance=null;$('#voice-status').textContent=lang==='ja'?'よみあげを さいせいできませんでした':'Name audio could not play.';};speechSynthesis.speak(spoken);}
 function playCard(vehicle, card) {
   $('#voice-status').textContent = '';
   sound(vehicle.effect);

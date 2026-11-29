@@ -236,8 +236,9 @@ function updateStar(star, animal) {
 }
 let active;
 function stopVoice() {
+  const wasSpeaking = Boolean(utterance);
   utterance = null;
-  window.speechSynthesis?.cancel();
+  if (wasSpeaking) window.speechSynthesis?.cancel();
 }
 function play(animal, card) {
   stopVoice();
@@ -259,13 +260,13 @@ function play(animal, card) {
   spoken.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
   spoken.rate = .82;
   spoken.pitch = 1.08;
-  const voice = speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith(lang));
-  if (voice) spoken.voice = voice;
   spoken.onerror = event => {
-    if (utterance === spoken && !['canceled','interrupted'].includes(event.error)) {
+    if (utterance === spoken) {
+      utterance = null;
       byId('status').textContent = labels[lang].error;
     }
   };
+  spoken.onend = () => { if (utterance === spoken) utterance = null; };
   utterance = spoken;
   speechSynthesis.speak(spoken);
 }

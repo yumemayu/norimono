@@ -1,7 +1,7 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'offline:' + scope.pathname + ':';
 const live = prefix + 'visited';
-const pack = prefix + 'games-animal-book-27-v1';
+const pack = prefix + 'games-book-speech-v1';
 const marker = new URL('offline-ready', scope).href;
 const files = [
   "animal-book/koala.webp",
