@@ -92,6 +92,11 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
 @keyframes thump { 30%,65% { transform:scale(1.12,.96) } 45%,80% { transform:scale(.97,1.05) } }
 @keyframes leap { 45% { transform:translateY(-22px) rotate(-7deg) } }
 @keyframes fan { 35% { transform:scaleX(.78) } 65% { transform:scaleX(1.12) } }
+
+#cards.favorite-grid { grid-template-columns:repeat(3,minmax(0,1fr)); min-height:0; }
+#cards.favorite-grid .card { min-height:clamp(220px,47dvh,400px); padding-top:48px; }
+#cards.favorite-grid .card img { width:94%; height:clamp(145px,34dvh,290px); object-fit:contain; }
+@media(max-width:650px) and (orientation:portrait) { #cards.favorite-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
 <link rel="stylesheet" href="../assets/toddler-controls.css?v=6">
 <link rel="stylesheet" href="../assets/train-game-links.css?v=2">
@@ -168,6 +173,7 @@ moreAnimals.forEach(([id,ja,imitateJa,en,imitateEn],index) => {
   animals.push({ id, ja:[ja,imitateJa], en:[en,imitateEn], color:colors[index % colors.length] });
 });
 const compactPageSize = 5;
+const favoritePageSize = 3;
 const landscape = matchMedia('(orientation:landscape) and (min-width:740px) and (min-height:360px)');
 let pageSize = landscape.matches ? 10 : compactPageSize;
 const monkeyIndex = animals.findIndex(animal => animal.id === 'monkey');
@@ -340,7 +346,8 @@ function render() {
   byId('status').textContent = '';
   active = null;
   const collection = visibleAnimals();
-  const total = Math.ceil(collection.length / pageSize);
+  const size = showFavorites ? favoritePageSize : pageSize;
+  const total = Math.ceil(collection.length / size);
   favoritePage = Math.min(favoritePage, Math.max(0, total - 1));
   const current = showFavorites ? favoritePage : page;
   updateFavoritesToggle();
@@ -351,13 +358,15 @@ function render() {
   byId('page').textContent = (current + 1) + ' / ' + total;
   byId('previous').setAttribute('aria-label', lang === 'ja' ? 'まえの ページ' : 'Previous page');
   byId('page-next').setAttribute('aria-label', lang === 'ja' ? 'つぎの ページ' : 'Next page');
-  const start = current * pageSize;
-  byId('cards').replaceChildren(...collection.slice(start,start + pageSize).map(createCard));
+  const start = current * size;
+  const cards = byId('cards');
+  cards.classList.toggle('favorite-grid', showFavorites);
+  cards.replaceChildren(...collection.slice(start,start + size).map(createCard));
 }
 function changePage(direction) {
   stopVoice();
   if (showFavorites) {
-    const total = Math.ceil(visibleAnimals().length / pageSize);
+    const total = Math.ceil(visibleAnimals().length / favoritePageSize);
     if (total < 2) return;
     favoritePage = (favoritePage + direction + total) % total;
   } else {
@@ -397,7 +406,6 @@ landscape.addEventListener('change', event => {
   const oldSize = pageSize;
   pageSize = event.matches ? 10 : compactPageSize;
   page = Math.floor(page * oldSize / pageSize);
-  favoritePage = Math.floor(favoritePage * oldSize / pageSize);
   stopVoice();
   render();
 });
