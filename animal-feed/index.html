@@ -71,6 +71,17 @@ let sound = get('norimono-feed-sound') !== 'off';
 let index = 0;
 let flight, jump, hearts, output, audio;
 let sequence = 0;
+let spokenName;
+
+function speakName(name) {
+  const synth = window.speechSynthesis;
+  if (!sound || !synth || !window.SpeechSynthesisUtterance) return;
+  synth.cancel();
+  spokenName = new SpeechSynthesisUtterance(name);
+  spokenName.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
+  spokenName.rate = .85;
+  synth.speak(spokenName);
+}
 
 function render() {
   const animal = animals[index];
@@ -91,6 +102,8 @@ function render() {
 
 function clearReaction() {
   sequence++;
+  if (spokenName) window.speechSynthesis?.cancel();
+  spokenName = null;
   flight?.cancel();
   jump?.cancel();
   hearts?.cancel();
@@ -149,7 +162,8 @@ function feed() {
   const animal = animals[index];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration = reducedMotion ? 0 : 420;
-  scheduleBites(sequence,duration);
+  speakName(animal[lang][1]);
+  scheduleBites(sequence,Math.max(duration,650));
   if (reducedMotion) { celebrate(); return; }
   const food = byId('food-art');
   const from = food.getBoundingClientRect();
@@ -180,7 +194,9 @@ function playAnimal() {
   if (flight?.playState === 'running') return;
   jump?.cancel();
   hearts?.cancel();
-  const action = animalActions[animals[index].id];
+  const animal = animals[index];
+  speakName(animal[lang][0]);
+  const action = animalActions[animal.id];
   byId('reaction').textContent = action[lang];
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     hearts = byId('heart').animate([{opacity:1},{opacity:0}],650);
@@ -193,7 +209,7 @@ function playAnimal() {
 byId('animal-button').onclick = playAnimal;
 byId('food').onclick = feed;
 byId('next-animal').onclick = () => { clearReaction(); index = (index + 1) % animals.length; render(); };
-byId('lang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; save('norimono-lang',lang); render(); };
+byId('lang').onclick = () => { clearReaction(); lang = lang === 'ja' ? 'en' : 'ja'; save('norimono-lang',lang); render(); };
 byId('sound').onclick = () => { sound = !sound; save('norimono-feed-sound',sound ? 'on' : 'off'); clearReaction(); render(); };
 window.addEventListener('pagehide',clearReaction);
 render();
