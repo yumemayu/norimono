@@ -1,9 +1,30 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'offline:' + scope.pathname + ':';
 const live = prefix + 'visited';
-const pack = prefix + 'games-large-play-buttons-v1';
+const pack = prefix + 'games-animal-book-v1';
 const marker = new URL('offline-ready', scope).href;
 const files = [
+  "animal-book/cat.webp",
+  "animal-book/chick.webp",
+  "animal-book/cow.webp",
+  "animal-book/dog.webp",
+  "animal-book/dolphin.webp",
+  "animal-book/duck.webp",
+  "animal-book/elephant.webp",
+  "animal-book/giraffe.webp",
+  "animal-book/hamster.webp",
+  "animal-book/index.html",
+  "animal-book/lion.webp",
+  "animal-book/monkey.webp",
+  "animal-book/otter.webp",
+  "animal-book/panda.webp",
+  "animal-book/penguin.webp",
+  "animal-book/pig.webp",
+  "animal-book/rabbit.webp",
+  "animal-book/seal.webp",
+  "animal-book/sheep.webp",
+  "animal-book/squirrel.webp",
+  "animal-book/turtle.webp",
   "assets/bus-berry.webp",
   "assets/bus-gold.webp",
   "assets/bus-mint.webp",

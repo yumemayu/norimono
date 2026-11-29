@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f0f6e7">
+<title>どうぶつずかん | Hiiro</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; font: 1rem system-ui,sans-serif; color:#3f392f; background:#f0f6e7 }
+main { width:min(1120px,100%); margin:auto; padding:16px }
+nav { display:flex; flex-wrap:wrap; gap:8px }
+nav a, button, select { font:inherit; color:inherit }
+.book-nav a { display:inline-flex; align-items:center; min-height:44px; background:#fff; border-radius:14px; padding:8px 14px; font-weight:700 }
+h1 { margin:12px 0; text-align:center; font-size:clamp(1.7rem,4vw,2.8rem) }
+#cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px }
+.card { position:relative; display:grid; justify-items:center; align-content:center; gap:8px; min-height:clamp(165px,39dvh,340px); padding:12px 4px; border:3px solid #fff; border-radius:24px; background:var(--card-color); cursor:pointer; touch-action:manipulation }
+.card img { width:95%; height:clamp(108px,24dvh,228px); object-fit:contain }
+.card .name { font-size:clamp(1rem,2.35vw,1.7rem); font-weight:850 }
+.card.active { border-color:#806b44 }
+.card.active img { animation:wiggle .58s ease-in-out }
+.card.active[data-action="hop"] img { animation:hop .7s ease-in-out }
+.card.active[data-action="swim"] img { animation:swim 1s ease-in-out }
+.card.active[data-action="stretch"] img { animation:stretch .8s ease-in-out }
+.card.active[data-action="roar"] img { animation:roar .65s ease-in-out }
+.card.active[data-action="crawl"] img { animation:crawl 1.1s ease-in-out }
+@keyframes swim { 25% { transform:translate(-12px,5px) rotate(-7deg) } 65% { transform:translate(12px,-7px) rotate(6deg) } }
+@keyframes stretch { 55% { transform:translateY(-11px) scaleY(1.07) } }
+@keyframes roar { 33%,66% { transform:scale(1.1) rotate(-3deg) } 50% { transform:scale(1.06) rotate(3deg) } }
+@keyframes crawl { 25% { transform:translateX(-9px) } 55%,80% { transform:translateX(9px) } }
+.pager { display:flex; justify-content:center; align-items:center; gap:16px; margin:12px 0 }
+.pager button { min-width:min(28vw,190px); min-height:72px; border:2px solid #d5dfc6; border-radius:20px; background:#fff; font-size:2.5rem; cursor:pointer }
+#page { min-width:3ch; text-align:center; font-weight:800 }
+#caption { text-align:center; min-height:2em; margin:12px 0; font-size:clamp(1.2rem,3vw,1.8rem); font-weight:800 }
+#status { text-align:center }
+details { margin-top:12px; padding:0 12px 10px; background:#fff; border-radius:14px }
+summary { min-height:44px; padding-top:11px; cursor:pointer }
+.settings { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px }
+.settings select,.settings button { min-height:44px; padding:5px 10px; background:#fff; border:1px solid #8f826e; border-radius:8px }
+.food { position:absolute; top:var(--mouth-y,42%); left:var(--mouth-x,70%); font-size:clamp(1.4rem,4vw,2.8rem); opacity:0; pointer-events:none }
+.card.active .food { animation:food-bite 1.4s ease-in-out both }
+.card.active[data-action="eat"] img { animation:munch 1.4s ease-in-out }
+@keyframes food-bite {
+  0% { opacity:0; transform:translate(24px,24px) rotate(25deg) }
+  25% { opacity:1 }
+  55%,72% { opacity:1; transform:translate(-45%,-32%) rotate(-20deg) }
+  85%,100% { opacity:0; transform:translate(-45%,-32%) scale(.25) }
+}
+@keyframes munch { 45%,70% { transform:scale(1.04,.98) } 55%,80% { transform:scale(.99,1.04) } }
+@media(prefers-reduced-motion:reduce) { .card.active .food { animation:none; opacity:1 } }
+@keyframes wiggle { 25% { transform:rotate(-7deg) scale(1.05) } 65% { transform:rotate(6deg) scale(1.05) } }
+@keyframes hop { 40% { transform:translateY(-13px) rotate(-4deg) } 75% { transform:translateY(-4px) } }
+@media(max-width:650px) and (orientation:portrait) { #cards { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(prefers-reduced-motion:reduce) { .card.active img { animation:none } }
+</style>
+<link rel="stylesheet" href="../assets/toddler-controls.css?v=6">
+<script src="../assets/toddler-controls.js?v=6" defer></script>
+<link rel="stylesheet" href="../assets/train-game-links.css?v=2">
+<script src="../assets/train-game-links.js" defer></script>
+</head>
+<body>
+<main>
+<nav class="book-nav"><a href="../" id="home">🏠 ホーム</a><a href="../vehicle-book/" id="vehicles">🚃 のりものずかん</a></nav>
+<h1 id="title">どうぶつずかん</h1>
+<div id="cards"></div>
+<div class="pager">
+  <button id="previous" type="button" aria-label="まえの ページ">‹</button>
+  <span id="page" aria-live="polite"></span>
+  <button id="page-next" type="button" aria-label="つぎの ページ">›</button>
+</div>
+<p id="caption" aria-live="polite"></p>
+<p id="status" role="status"></p>
+<details>
+  <summary id="settings-title">おとなのせってい</summary>
+  <div class="settings">
+    <label><span id="mode-label">よみあげ</span>
+      <select id="mode">
+        <option value="both">りょうほう</option>
+        <option value="name">なまえ</option>
+        <option value="imitate">まねっこ</option>
+      </select>
+    </label>
+    <button id="sound" type="button" aria-pressed="true">🔊 おとあり</button>
+    <button id="lang" type="button">English</button>
+  </div>
+</details>
+<nav class="hiiro-links" aria-label="ゲームと ずかん"></nav>
+</main>
+<script>
+const animals = [
+  { id:'dog', ja:['いぬ','わんわん'], en:['Dog','Woof woof'], color:'#ffe6b9' },
+  { id:'cat', ja:['ねこ','にゃんにゃん'], en:['Cat','Meow meow'], color:'#ffe1e4' },
+  { id:'squirrel', ja:['りす','どんぐり、かりかり'], en:['Squirrel','Crunch crunch'], color:'#ffead3' },
+  { id:'rabbit', ja:['うさぎ','ぴょんぴょん'], en:['Rabbit','Hop hop'], color:'#e9dffc' },
+  { id:'hamster', ja:['はむすたー','ほっぺ、もぐもぐ'], en:['Hamster','Munch munch'], color:'#e0f0ce' }
+];
+const labels = {
+  ja:{ title:'どうぶつずかん', home:'🏠 ホーム', vehicles:'🚃 のりものずかん', hint:'すきな どうぶつを タップ！', settings:'おとなのせってい', mode:'よみあげ', both:'りょうほう', name:'なまえ', imitate:'まねっこ', on:'🔊 おとあり', off:'🔇 おとなし', lang:'English', error:'よみあげを さいせいできませんでした' },
+  en:{ title:'Animal Book', home:'🏠 Home', vehicles:'🚃 Vehicle Book', hint:'Tap an animal!', settings:'Grown-up settings', mode:'Read aloud', both:'Both', name:'Name', imitate:'Imitate', on:'🔊 Sound on', off:'🔇 Sound off', lang:'にほんご', error:'Audio could not play.' }
+};
+const moreAnimals = [
+  ['chick','ひよこ','ぴよぴよ','Chick','Peep peep'],
+  ['duck','あひる','があがあ','Duck','Quack quack'],
+  ['cow','うし','もーもー','Cow','Moo moo'],
+  ['sheep','ひつじ','めえめえ','Sheep','Baa baa'],
+  ['pig','ぶた','ぶうぶう','Pig','Oink oink'],
+  ['elephant','ぞう','ぱおーん','Elephant','Toot toot'],
+  ['giraffe','きりん','くびが ながいね','Giraffe','Stretch up high'],
+  ['lion','らいおん','がおー','Lion','Roar'],
+  ['panda','ぱんだ','ささを もぐもぐ','Panda','Munch munch'],
+  ['monkey','さる','バナナ、もぐもぐ','Monkey','Banana, munch munch'],
+  ['dolphin','いるか','じゃーんぷ','Dolphin','Splash'],
+  ['penguin','ぺんぎん','よちよち','Penguin','Waddle waddle'],
+  ['otter','らっこ','ぷかぷか','Sea otter','Float float'],
+  ['seal','あざらし','すいすい','Seal','Swim swim'],
+  ['turtle','かめ','のそのそ','Turtle','Slow and steady']
+];
+const colors = ['#ffe6b9','#ffe1e4','#ffead3','#e9dffc','#e0f0ce'];
+moreAnimals.forEach(([id,ja,imitateJa,en,imitateEn],index) => {
+  animals.push({ id, ja:[ja,imitateJa], en:[en,imitateEn], color:colors[index % colors.length] });
+});
+const pageSize = 5;
+const monkeyIndex = animals.findIndex(animal => animal.id === 'monkey');
+const [monkey] = animals.splice(monkeyIndex, 1);
+animals.splice(pageSize - 1, 0, monkey);
+
+const foodByAnimal = {
+  dog: ['🦴', '72%', '38%'],
+  monkey: ['🍌', '71%', '41%'],
+  cat: ['🐟', '66%', '42%'],
+  squirrel: ['🌰', '77%', '49%'],
+  hamster: ['🌻', '63%', '42%'],
+  rabbit: ['🥕', '68%', '46%'],
+  chick: ['🌾', '70%', '42%'],
+  duck: ['🌿', '69%', '38%'],
+  cow: ['🌿', '77%', '43%'],
+  sheep: ['🌿', '76%', '45%'],
+  pig: ['🍎', '68%', '44%'],
+  panda: ['🎋', '65%', '42%']
+};
+const actionByAnimal = {
+  elephant:'stretch', giraffe:'stretch', lion:'roar', dolphin:'hop',
+  penguin:'wiggle', otter:'swim', seal:'swim', turtle:'crawl'
+};
+const pageCount = Math.ceil(animals.length / pageSize);
+let page = 0;
+const byId = id => document.getElementById(id);
+function readSetting(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function saveSetting(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+let lang = readSetting('norimono-lang') === 'en' ? 'en' : 'ja';
+const modes = ['both','name','imitate'];
+const savedMode = readSetting('norimono-animal-voice');
+let mode = modes.includes(savedMode) ? savedMode : 'both';
+let sound = readSetting('norimono-animal-sound') !== 'off';
+let utterance;
+let active;
+function stopVoice() {
+  utterance = null;
+  window.speechSynthesis?.cancel();
+}
+function play(animal, card) {
+  stopVoice();
+  byId('status').textContent = '';
+  active?.classList.remove('active');
+  void card.offsetWidth;
+  card.classList.add('active');
+  active = card;
+
+  const [name, imitation] = animal[lang];
+  const parts = { name:[name], imitate:[imitation], both:[name, imitation] }[mode];
+  byId('caption').textContent = parts.join(lang === 'ja' ? '。' : '. ') + '！';
+  if (!sound) return;
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    byId('status').textContent = labels[lang].error;
+    return;
+  }
+  const spoken = new SpeechSynthesisUtterance(parts.join(lang === 'ja' ? '。' : '. '));
+  spoken.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
+  spoken.rate = .82;
+  spoken.pitch = 1.08;
+  const voice = speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith(lang));
+  if (voice) spoken.voice = voice;
+  spoken.onerror = event => {
+    if (utterance === spoken && !['canceled','interrupted'].includes(event.error)) {
+      byId('status').textContent = labels[lang].error;
+    }
+  };
+  utterance = spoken;
+  speechSynthesis.speak(spoken);
+}
+function createCard(animal) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'card';
+  card.dataset.animal = animal.id;
+  card.style.setProperty('--card-color', animal.color);
+  const img = document.createElement('img');
+  img.src = animal.id + '.webp';
+  img.alt = '';
+  img.draggable = false;
+  const name = document.createElement('span');
+  name.className = 'name';
+  card.append(img,name);
+  const food = foodByAnimal[animal.id];
+  card.dataset.action = food ? 'eat' : actionByAnimal[animal.id];
+  if (food) {
+    const [icon, x, y] = food;
+    const bite = document.createElement('span');
+    bite.className = 'food';
+    bite.setAttribute('aria-hidden', 'true');
+    bite.style.setProperty('--mouth-x', x);
+    bite.style.setProperty('--mouth-y', y);
+    bite.textContent = icon;
+    card.append(bite);
+  }
+  card.addEventListener('click', () => play(animal,card));
+  name.textContent = animal[lang][0];
+  return card;
+}
+function render() {
+  const words = labels[lang];
+  document.documentElement.lang = lang;
+  document.title = words.title + ' | Hiiro';
+  for (const id of ['title','home','vehicles','lang']) byId(id).textContent = words[id];
+  byId('settings-title').textContent = words.settings;
+  byId('mode-label').textContent = words.mode;
+  for (const option of byId('mode').options) option.textContent = words[option.value];
+  byId('mode').value = mode;
+  byId('sound').textContent = sound ? words.on : words.off;
+  byId('sound').setAttribute('aria-pressed', String(sound));
+  byId('caption').textContent = words.hint;
+  byId('status').textContent = '';
+  active = null;
+  byId('page').textContent = (page + 1) + ' / ' + pageCount;
+  byId('previous').setAttribute('aria-label', lang === 'ja' ? 'まえの ページ' : 'Previous page');
+  byId('page-next').setAttribute('aria-label', lang === 'ja' ? 'つぎの ページ' : 'Next page');
+  const start = page * pageSize;
+  byId('cards').replaceChildren(...animals.slice(start,start + pageSize).map(createCard));
+}
+function changePage(direction) {
+  stopVoice();
+  page = (page + direction + pageCount) % pageCount;
+  render();
+}
+byId('previous').onclick = () => changePage(-1);
+byId('page-next').onclick = () => changePage(1);
+byId('mode').onchange = event => {
+  stopVoice();
+  mode = event.target.value;
+  saveSetting('norimono-animal-voice', mode);
+  render();
+};
+byId('sound').onclick = () => {
+  stopVoice();
+  sound = !sound;
+  saveSetting('norimono-animal-sound', sound ? 'on' : 'off');
+  render();
+};
+byId('lang').onclick = () => {
+  stopVoice();
+  lang = lang === 'ja' ? 'en' : 'ja';
+  saveSetting('norimono-lang', lang);
+  render();
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); });
+window.addEventListener('pagehide', stopVoice);
+render();
+</script>
+</body>
+</html>

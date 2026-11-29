@@ -7,6 +7,7 @@
   const games = [
     ['./', '🚃', 'のりもの しゅっぱつ！', 'Vehicles, Go!', '#ffedb6'],
     ['vehicle-book/', '📖', 'のりものずかん', 'Vehicle Book', '#d4eee1'],
+    ['animal-book/', '🐾', 'どうぶつずかん', 'Animal Book', '#e7edc9'],
     ['train-gacha/', '🎁', 'でんしゃガチャ', 'Surprise Trains', '#f7dce8'],
     ['train-bento/', '🍱', 'でんしゃのおべんとうばこ', 'Train Bento Box', '#fce2ca'],
     ['train-pairs/', '🚆', 'でんしゃペア', 'Train Pairs', '#d7ecfa'],
@@ -34,7 +35,7 @@
 
   function updateLanguage() {
     const english = document.documentElement.lang === 'en';
-    nav.setAttribute('aria-label', english ? 'More vehicle games' : 'ほかの のりものゲーム');
+    nav.setAttribute('aria-label', english ? 'More games and books' : 'ゲームと ずかん');
     for (const { label, ja, en } of linkLabels) label.textContent = english ? en : ja;
   }
   new MutationObserver(updateLanguage).observe(document.documentElement, {
