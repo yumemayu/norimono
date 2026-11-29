@@ -31,6 +31,14 @@ h1 { margin:12px 0; text-align:center; font-size:clamp(1.7rem,4vw,2.8rem) }
 .pager { display:flex; justify-content:center; align-items:center; gap:16px; margin:12px 0 }
 .pager button { min-width:min(28vw,190px); min-height:72px; border:2px solid #d5dfc6; border-radius:20px; background:#fff; font-size:2.5rem; cursor:pointer }
 #page { min-width:3ch; text-align:center; font-weight:800 }
+#favorites-toggle { display:block; margin:0 auto 12px; min-height:52px; padding:8px 22px; border:2px solid #b9943b; border-radius:18px; background:#fff2c0; font-weight:800; cursor:pointer }
+#favorites-toggle[aria-pressed="true"] { background:#f9d878 }
+#favorites-empty { text-align:center; padding:20px 8px; font-weight:700 }
+[hidden] { display:none !important }
+.animal-tile { position:relative; display:grid; min-width:0 }
+.animal-tile .card { width:100%; padding-top:42px }
+.favorite-star { position:absolute; top:5px; right:5px; width:44px; height:44px; padding:0; border:2px solid #d7bf77; border-radius:14px; background:#fffdf5; color:#78550c; font-size:26px; cursor:pointer }
+.favorite-star[aria-pressed="true"] { background:#ffdf78 }
 #caption { text-align:center; min-height:2em; margin:12px 0; font-size:clamp(1.2rem,3vw,1.8rem); font-weight:800 }
 #status { text-align:center }
 details { margin-top:12px; padding:0 12px 10px; background:#fff; border-radius:14px }
@@ -68,6 +76,8 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
 <main>
 <nav class="book-nav"><a href="../" id="home">🏠 ホーム</a><a href="../vehicle-book/" id="vehicles">🚃 のりものずかん</a></nav>
 <h1 id="title">どうぶつずかん</h1>
+<button id="favorites-toggle" type="button" aria-pressed="false"></button>
+<p id="favorites-empty" hidden></p>
 <div id="cards"></div>
 <div class="pager">
   <button id="previous" type="button" aria-label="まえの ページ">‹</button>
@@ -163,6 +173,32 @@ const savedMode = readSetting('norimono-animal-voice');
 let mode = modes.includes(savedMode) ? savedMode : 'both';
 let sound = readSetting('norimono-animal-sound') !== 'off';
 let utterance;
+const favoritesKey = 'norimono-animal-favorites';
+let storedFavorites;
+try { storedFavorites = JSON.parse(readSetting(favoritesKey) || '[]'); } catch {}
+const favoriteIds = new Set(animals.filter(animal =>
+  Array.isArray(storedFavorites) && storedFavorites.includes(animal.id)
+).map(animal => animal.id));
+const favoriteWords = {
+  ja:{ title:'おきにいり', empty:'どうぶつの ☆ をおすと、ここに あつまるよ', add:'おきにいりに いれる', remove:'おきにいりから はずす' },
+  en:{ title:'Favorites', empty:'Tap an animal’s star to add it here.', add:'Add to favorites', remove:'Remove from favorites' }
+};
+let showFavorites = false;
+let favoritePage = 0;
+function visibleAnimals() {
+  return showFavorites ? animals.filter(animal => favoriteIds.has(animal.id)) : animals;
+}
+function updateFavoritesToggle() {
+  const toggle = byId('favorites-toggle');
+  toggle.textContent = '★ ' + favoriteWords[lang].title + ' (' + favoriteIds.size + ')';
+  toggle.setAttribute('aria-pressed', String(showFavorites));
+}
+function updateStar(star, animal) {
+  const selected = favoriteIds.has(animal.id);
+  star.textContent = selected ? '★' : '☆';
+  star.setAttribute('aria-pressed', String(selected));
+  star.setAttribute('aria-label', animal[lang][0] + ' · ' + favoriteWords[lang][selected ? 'remove' : 'add']);
+}
 let active;
 function stopVoice() {
   utterance = null;
@@ -231,7 +267,27 @@ function createCard(animal) {
   }
   card.addEventListener('click', () => play(animal,card));
   name.textContent = animal[lang][0];
-  return card;
+  const tile = document.createElement('div');
+  tile.className = 'animal-tile';
+  const star = document.createElement('button');
+  star.type = 'button';
+  star.className = 'favorite-star';
+  updateStar(star, animal);
+  star.addEventListener('click', () => {
+    if (favoriteIds.has(animal.id)) favoriteIds.delete(animal.id);
+    else favoriteIds.add(animal.id);
+    saveSetting(favoritesKey, JSON.stringify([...favoriteIds]));
+    if (showFavorites) {
+      stopVoice();
+      render();
+      (byId('cards').querySelector('.favorite-star') || byId('favorites-toggle')).focus();
+    } else {
+      updateStar(star, animal);
+      updateFavoritesToggle();
+    }
+  });
+  tile.append(card, star);
+  return tile;
 }
 function render() {
   const words = labels[lang];
@@ -247,17 +303,37 @@ function render() {
   byId('caption').textContent = words.hint;
   byId('status').textContent = '';
   active = null;
-  byId('page').textContent = (page + 1) + ' / ' + pageCount;
+  const collection = visibleAnimals();
+  const total = Math.ceil(collection.length / pageSize);
+  favoritePage = Math.min(favoritePage, Math.max(0, total - 1));
+  const current = showFavorites ? favoritePage : page;
+  updateFavoritesToggle();
+  byId('favorites-empty').textContent = favoriteWords[lang].empty;
+  byId('favorites-empty').hidden = !showFavorites || collection.length > 0;
+  byId('caption').hidden = collection.length === 0;
+  byId('page').parentElement.hidden = total < 2;
+  byId('page').textContent = (current + 1) + ' / ' + total;
   byId('previous').setAttribute('aria-label', lang === 'ja' ? 'まえの ページ' : 'Previous page');
   byId('page-next').setAttribute('aria-label', lang === 'ja' ? 'つぎの ページ' : 'Next page');
-  const start = page * pageSize;
-  byId('cards').replaceChildren(...animals.slice(start,start + pageSize).map(createCard));
+  const start = current * pageSize;
+  byId('cards').replaceChildren(...collection.slice(start,start + pageSize).map(createCard));
 }
 function changePage(direction) {
   stopVoice();
-  page = (page + direction + pageCount) % pageCount;
+  if (showFavorites) {
+    const total = Math.ceil(visibleAnimals().length / pageSize);
+    if (total < 2) return;
+    favoritePage = (favoritePage + direction + total) % total;
+  } else {
+    page = (page + direction + pageCount) % pageCount;
+  }
   render();
 }
+byId('favorites-toggle').onclick = () => {
+  stopVoice();
+  showFavorites = !showFavorites;
+  render();
+};
 byId('previous').onclick = () => changePage(-1);
 byId('page-next').onclick = () => changePage(1);
 byId('mode').onchange = event => {
