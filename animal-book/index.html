@@ -37,17 +37,24 @@ details { margin-top:12px; padding:0 12px 10px; background:#fff; border-radius:1
 summary { min-height:44px; padding-top:11px; cursor:pointer }
 .settings { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px }
 .settings select,.settings button { min-height:44px; padding:5px 10px; background:#fff; border:1px solid #8f826e; border-radius:8px }
-.food { position:absolute; top:var(--mouth-y,42%); left:var(--mouth-x,70%); font-size:clamp(1.4rem,4vw,2.8rem); opacity:0; pointer-events:none }
+.food { position:absolute; top:var(--mouth-y,42%); left:var(--mouth-x,70%); width:clamp(32px,7vw,68px); aspect-ratio:1; background-image:url(food-sprites.webp); background-size:400% 300%; background-position:var(--food-position); opacity:0; pointer-events:none }
 .card.active .food { animation:food-bite 1.4s ease-in-out both }
-.card.active[data-action="eat"] img { animation:munch 1.4s ease-in-out }
+.card.active[data-action="eat"] img { animation:munch 1.8s ease-in-out }
+.happy-heart { position:absolute; top:12%; left:73%; color:#b64561; font-size:clamp(20px,4vw,40px); opacity:0; pointer-events:none }
+.card.active .happy-heart { animation:happy-heart 1.8s ease-out both }
+@keyframes happy-heart {
+  0%,65% { opacity:0; transform:translateY(8px) scale(.55) }
+  78%,93% { opacity:1; transform:translateY(-10px) scale(1) }
+  100% { opacity:0; transform:translateY(-18px) scale(1.08) }
+}
 @keyframes food-bite {
   0% { opacity:0; transform:translate(24px,24px) rotate(25deg) }
   25% { opacity:1 }
   55%,72% { opacity:1; transform:translate(-45%,-32%) rotate(-20deg) }
   85%,100% { opacity:0; transform:translate(-45%,-32%) scale(.25) }
 }
-@keyframes munch { 45%,70% { transform:scale(1.04,.98) } 55%,80% { transform:scale(.99,1.04) } }
-@media(prefers-reduced-motion:reduce) { .card.active .food { animation:none; opacity:1 } }
+@keyframes munch { 45%,70% { transform:scale(1.04,.98) } 55% { transform:scale(.99,1.04) } 80% { transform:translateY(-8px) scale(1.09) } }
+@media(prefers-reduced-motion:reduce) { .card.active .food { animation:none; opacity:1 } .card.active .happy-heart { animation:none; opacity:1 } }
 @keyframes wiggle { 25% { transform:rotate(-7deg) scale(1.05) } 65% { transform:rotate(6deg) scale(1.05) } }
 @keyframes hop { 40% { transform:translateY(-13px) rotate(-4deg) } 75% { transform:translateY(-4px) } }
 @media(max-width:650px) and (orientation:portrait) { #cards { grid-template-columns:repeat(2,minmax(0,1fr)) } }
@@ -89,9 +96,9 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
 const animals = [
   { id:'dog', ja:['いぬ','わんわん'], en:['Dog','Woof woof'], color:'#ffe6b9' },
   { id:'cat', ja:['ねこ','にゃんにゃん'], en:['Cat','Meow meow'], color:'#ffe1e4' },
-  { id:'squirrel', ja:['りす','どんぐり、かりかり'], en:['Squirrel','Crunch crunch'], color:'#ffead3' },
+  { id:'squirrel', ja:['りす','どんぐり、もぐもぐ'], en:['Squirrel','Acorn, munch munch'], color:'#ffead3' },
   { id:'rabbit', ja:['うさぎ','ぴょんぴょん'], en:['Rabbit','Hop hop'], color:'#e9dffc' },
-  { id:'hamster', ja:['はむすたー','ほっぺ、もぐもぐ'], en:['Hamster','Munch munch'], color:'#e0f0ce' }
+  { id:'hamster', ja:['はむすたー', 'たね、もぐもぐ'], en:['Hamster','Seeds, munch munch'], color:'#e0f0ce' }
 ];
 const labels = {
   ja:{ title:'どうぶつずかん', home:'🏠 ホーム', vehicles:'🚃 のりものずかん', hint:'すきな どうぶつを タップ！', settings:'おとなのせってい', mode:'よみあげ', both:'りょうほう', name:'なまえ', imitate:'まねっこ', on:'🔊 おとあり', off:'🔇 おとなし', lang:'English', error:'よみあげを さいせいできませんでした' },
@@ -106,7 +113,7 @@ const moreAnimals = [
   ['elephant','ぞう','ぱおーん','Elephant','Toot toot'],
   ['giraffe','きりん','くびが ながいね','Giraffe','Stretch up high'],
   ['lion','らいおん','がおー','Lion','Roar'],
-  ['panda','ぱんだ','ささを もぐもぐ','Panda','Munch munch'],
+  ['panda','ぱんだ','ささを もぐもぐ','Panda','Bamboo, munch munch'],
   ['monkey','さる','バナナ、もぐもぐ','Monkey','Banana, munch munch'],
   ['dolphin','いるか','じゃーんぷ','Dolphin','Splash'],
   ['penguin','ぺんぎん','よちよち','Penguin','Waddle waddle'],
@@ -124,18 +131,18 @@ const [monkey] = animals.splice(monkeyIndex, 1);
 animals.splice(pageSize - 1, 0, monkey);
 
 const foodByAnimal = {
-  dog: ['🦴', '72%', '38%'],
-  monkey: ['🍌', '71%', '41%'],
-  cat: ['🐟', '66%', '42%'],
-  squirrel: ['🌰', '77%', '49%'],
-  hamster: ['🌻', '63%', '42%'],
-  rabbit: ['🥕', '68%', '46%'],
-  chick: ['🌾', '70%', '42%'],
-  duck: ['🌿', '69%', '38%'],
-  cow: ['🌿', '77%', '43%'],
-  sheep: ['🌿', '76%', '45%'],
-  pig: ['🍎', '68%', '44%'],
-  panda: ['🎋', '65%', '42%']
+  dog: [0, '72%', '38%'],
+  monkey: [1, '71%', '41%'],
+  cat: [2, '66%', '42%'],
+  squirrel: [3, '77%', '49%'],
+  hamster: [4, '63%', '42%'],
+  rabbit: [5, '68%', '46%'],
+  chick: [6, '70%', '42%'],
+  duck: [7, '69%', '38%'],
+  cow: [8, '77%', '43%'],
+  sheep: [11, '76%', '45%'],
+  pig: [9, '68%', '44%'],
+  panda: [10, '65%', '42%']
 };
 const actionByAnimal = {
   elephant:'stretch', giraffe:'stretch', lion:'roar', dolphin:'hop',
@@ -171,7 +178,7 @@ function play(animal, card) {
 
   const [name, imitation] = animal[lang];
   const parts = { name:[name], imitate:[imitation], both:[name, imitation] }[mode];
-  byId('caption').textContent = parts.join(lang === 'ja' ? '。' : '. ') + '！';
+  byId('caption').textContent = parts.join(lang === 'ja' ? '。' : '. ') + (lang === 'ja' ? '！' : '!');
   if (!sound) return;
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
     byId('status').textContent = labels[lang].error;
@@ -207,14 +214,20 @@ function createCard(animal) {
   const food = foodByAnimal[animal.id];
   card.dataset.action = food ? 'eat' : actionByAnimal[animal.id];
   if (food) {
-    const [icon, x, y] = food;
+    const [sprite, x, y] = food;
     const bite = document.createElement('span');
     bite.className = 'food';
     bite.setAttribute('aria-hidden', 'true');
     bite.style.setProperty('--mouth-x', x);
     bite.style.setProperty('--mouth-y', y);
-    bite.textContent = icon;
-    card.append(bite);
+    const column = sprite % 4;
+    const row = Math.floor(sprite / 4);
+    bite.style.setProperty('--food-position', (column / 3 * 100) + '% ' + (row * 50) + '%');
+    const heart = document.createElement('span');
+    heart.className = 'happy-heart';
+    heart.setAttribute('aria-hidden', 'true');
+    heart.textContent = '♥';
+    card.append(bite, heart);
   }
   card.addEventListener('click', () => play(animal,card));
   name.textContent = animal[lang][0];
