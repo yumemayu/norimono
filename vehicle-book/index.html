@@ -93,7 +93,8 @@
 #cards.favorite-grid .card { min-height:clamp(220px,47dvh,400px); padding-top:48px; }
 #cards.favorite-grid .card img { width:94%; height:clamp(145px,34dvh,290px); object-fit:contain; }
 @media(max-width:650px) and (orientation:portrait) { #cards.favorite-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-</style></head><body><link rel="stylesheet" href="../assets/toddler-controls.css?v=6"><script src="../assets/toddler-controls.js?v=5" defer></script>
+</style><script src="../assets/book-voice.js"></script>
+</head><body><link rel="stylesheet" href="../assets/toddler-controls.css?v=6"><script src="../assets/toddler-controls.js?v=5" defer></script>
 <link rel="stylesheet" href="../assets/norimono-layout.css?v=3">
 <main data-game-audio class="norimono norimono-book">
 <header class="topbar"><h1 id="title">のりものずかん</h1><div class="tools"><button id="sound" aria-label="おとを けす" aria-pressed="false">🔊</button><button id="lang">English</button></div></header>
@@ -164,7 +165,9 @@ const effectNotes = {
   taxi: [[0, 410, 410, .11, 'triangle'], [.13, 460, 460, .14, 'triangle']],
   crane: [[0, 540, 710, .17, 'sine'], [.17, 710, 850, .16, 'sine']]
 };
+const bookVoice = createBookVoice('./voice/');
 function stopVoice() {
+  bookVoice.stop();
   const wasSpeaking = Boolean(utterance);
   utterance = null;
   if (wasSpeaking && 'speechSynthesis' in window) speechSynthesis.cancel();
@@ -214,7 +217,8 @@ function sound(effect = 'tap') {
     stopEffect();
   }
 }
-function speak(vehicle){stopVoice();if(muted)return;if(!('speechSynthesis'in window)){$('#voice-status').textContent=lang==='ja'?'このブラウザでは なまえの よみあげが つかえません':'Name audio is unavailable in this browser.';return;}utterance=new SpeechSynthesisUtterance(vehicle[lang]);utterance.lang=lang==='ja'?'ja-JP':'en-US';utterance.volume=norimonoAudio.volume;utterance.rate=.82;utterance.pitch=1.08;const spoken=utterance;spoken.onend=()=>{if(utterance===spoken)utterance=null;};spoken.onerror=()=>{if(utterance!==spoken)return;utterance=null;$('#voice-status').textContent=lang==='ja'?'よみあげを さいせいできませんでした':'Name audio could not play.';};speechSynthesis.speak(spoken);}
+function speak(vehicle){stopVoice();if(muted)return;if(lang==='ja' && vehicle.en==='Police car'){bookVoice.play(lang,vehicle[lang],norimonoAudio.volume,()=>speakWithBrowser(vehicle));}else{speakWithBrowser(vehicle);}}
+function speakWithBrowser(vehicle){if(!('speechSynthesis'in window)){$('#voice-status').textContent=lang==='ja'?'このブラウザでは なまえの よみあげが つかえません':'Name audio is unavailable in this browser.';return;}utterance=new SpeechSynthesisUtterance(vehicle[lang]);utterance.lang=lang==='ja'?'ja-JP':'en-US';utterance.volume=norimonoAudio.volume;utterance.rate=.82;utterance.pitch=1.08;const spoken=utterance;spoken.onend=()=>{if(utterance===spoken)utterance=null;};spoken.onerror=()=>{if(utterance!==spoken)return;utterance=null;$('#voice-status').textContent=lang==='ja'?'よみあげを さいせいできませんでした':'Name audio could not play.';};speechSynthesis.speak(spoken);}
 function playCard(vehicle, card) {
   $('#voice-status').textContent = '';
   sound(vehicle.effect);

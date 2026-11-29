@@ -101,6 +101,7 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
 <link rel="stylesheet" href="../assets/toddler-controls.css?v=6">
 <link rel="stylesheet" href="../assets/train-game-links.css?v=2">
 <script src="../assets/train-game-links.js" defer></script>
+<script src="../assets/book-voice.js"></script>
 </head>
 <body>
 <main>
@@ -241,7 +242,9 @@ function updateStar(star, animal) {
   star.setAttribute('aria-label', animal[lang][0] + ' · ' + favoriteWords[lang][selected ? 'remove' : 'add']);
 }
 let active;
+const bookVoice = createBookVoice('./voice/');
 function stopVoice() {
+  bookVoice.stop();
   const wasSpeaking = Boolean(utterance);
   utterance = null;
   if (wasSpeaking) window.speechSynthesis?.cancel();
@@ -258,11 +261,19 @@ function play(animal, card) {
   const parts = { name:[name], imitate:[imitation], both:[name, imitation] }[mode];
   byId('caption').textContent = parts.join(lang === 'ja' ? '。' : '. ') + (lang === 'ja' ? '！' : '!');
   if (!sound) return;
+  const phrase = parts.join(lang === 'ja' ? '。' : '. ');
+  if (lang === 'ja' && animal.id === 'dog' && mode === 'both') {
+    bookVoice.play(lang, phrase, 1, () => speakWithBrowser(phrase));
+  } else {
+    speakWithBrowser(phrase);
+  }
+}
+function speakWithBrowser(phrase) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
     byId('status').textContent = labels[lang].error;
     return;
   }
-  const spoken = new SpeechSynthesisUtterance(parts.join(lang === 'ja' ? '。' : '. '));
+  const spoken = new SpeechSynthesisUtterance(phrase);
   spoken.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
   spoken.rate = .82;
   spoken.pitch = 1.08;
