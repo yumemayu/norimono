@@ -67,6 +67,17 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
 @keyframes hop { 40% { transform:translateY(-13px) rotate(-4deg) } 75% { transform:translateY(-4px) } }
 @media(max-width:650px) and (orientation:portrait) { #cards { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 @media(prefers-reduced-motion:reduce) { .card.active img { animation:none } }
+@media (orientation:landscape) and (min-width:740px) and (min-height:360px) {
+ main { width:min(100%,1320px) }
+ #cards { grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px }
+ .animal-tile .card { min-height:clamp(110px,28dvh,220px); padding:25px 4px 4px; gap:3px }
+ .card img { height:clamp(53px,16dvh,137px) }
+ .card .name { font-size:clamp(1rem,2vw,1.45rem) }
+ h1 { margin:4px 0 }
+ #favorites-toggle { margin-bottom:6px; min-height:44px }
+ .pager { margin:7px 0 }
+ .pager button { min-height:48px; font-size:1.8rem }
+}
 </style>
 <link rel="stylesheet" href="../assets/toddler-controls.css?v=6">
 <link rel="stylesheet" href="../assets/train-game-links.css?v=2">
@@ -135,10 +146,12 @@ const colors = ['#ffe6b9','#ffe1e4','#ffead3','#e9dffc','#e0f0ce'];
 moreAnimals.forEach(([id,ja,imitateJa,en,imitateEn],index) => {
   animals.push({ id, ja:[ja,imitateJa], en:[en,imitateEn], color:colors[index % colors.length] });
 });
-const pageSize = 5;
+const compactPageSize = 5;
+const landscape = matchMedia('(orientation:landscape) and (min-width:740px) and (min-height:360px)');
+let pageSize = landscape.matches ? 10 : compactPageSize;
 const monkeyIndex = animals.findIndex(animal => animal.id === 'monkey');
 const [monkey] = animals.splice(monkeyIndex, 1);
-animals.splice(pageSize - 1, 0, monkey);
+animals.splice(compactPageSize - 1, 0, monkey);
 
 const foodByAnimal = {
   dog: [0, '72%', '38%'],
@@ -158,7 +171,7 @@ const actionByAnimal = {
   elephant:'stretch', giraffe:'stretch', lion:'roar', dolphin:'hop',
   penguin:'wiggle', otter:'swim', seal:'swim', turtle:'crawl'
 };
-const pageCount = Math.ceil(animals.length / pageSize);
+
 let page = 0;
 const byId = id => document.getElementById(id);
 function readSetting(key) {
@@ -325,7 +338,8 @@ function changePage(direction) {
     if (total < 2) return;
     favoritePage = (favoritePage + direction + total) % total;
   } else {
-    page = (page + direction + pageCount) % pageCount;
+    const total = Math.ceil(animals.length / pageSize);
+    page = (page + direction + total) % total;
   }
   render();
 }
@@ -356,6 +370,14 @@ byId('lang').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); });
 window.addEventListener('pagehide', stopVoice);
+landscape.addEventListener('change', event => {
+  const oldSize = pageSize;
+  pageSize = event.matches ? 10 : compactPageSize;
+  page = Math.floor(page * oldSize / pageSize);
+  favoritePage = Math.floor(favoritePage * oldSize / pageSize);
+  stopVoice();
+  render();
+});
 render();
 </script>
 </body>
