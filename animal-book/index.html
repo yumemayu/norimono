@@ -101,7 +101,26 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
 <link rel="stylesheet" href="../assets/toddler-controls.css?v=6">
 <link rel="stylesheet" href="../assets/train-game-links.css?v=2">
 <script src="../assets/train-game-links.js" defer></script>
-<script src="../assets/book-voice.js"></script>
+<script src="../assets/book-voices/animal-book-1.js"></script>
+<script src="../assets/book-voices/animal-book-10.js"></script>
+<script src="../assets/book-voices/animal-book-11.js"></script>
+<script src="../assets/book-voices/animal-book-12.js"></script>
+<script src="../assets/book-voices/animal-book-13.js"></script>
+<script src="../assets/book-voices/animal-book-14.js"></script>
+<script src="../assets/book-voices/animal-book-15.js"></script>
+<script src="../assets/book-voices/animal-book-16.js"></script>
+<script src="../assets/book-voices/animal-book-17.js"></script>
+<script src="../assets/book-voices/animal-book-18.js"></script>
+<script src="../assets/book-voices/animal-book-19.js"></script>
+<script src="../assets/book-voices/animal-book-2.js"></script>
+<script src="../assets/book-voices/animal-book-3.js"></script>
+<script src="../assets/book-voices/animal-book-4.js"></script>
+<script src="../assets/book-voices/animal-book-5.js"></script>
+<script src="../assets/book-voices/animal-book-6.js"></script>
+<script src="../assets/book-voices/animal-book-7.js"></script>
+<script src="../assets/book-voices/animal-book-8.js"></script>
+<script src="../assets/book-voices/animal-book-9.js"></script>
+<script src="../assets/book-voice.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -132,6 +151,7 @@ summary { min-height:44px; padding-top:11px; cursor:pointer }
   </div>
 </details>
 <nav class="hiiro-links" aria-label="ゲームと ずかん"></nav>
+<small><a href="https://elevenlabs.io/">音声 / Voice: elevenlabs.io</a></small>
 </main>
 <script>
 const animals = [
@@ -262,11 +282,7 @@ function play(animal, card) {
   byId('caption').textContent = parts.join(lang === 'ja' ? '。' : '. ') + (lang === 'ja' ? '！' : '!');
   if (!sound) return;
   const phrase = parts.join(lang === 'ja' ? '。' : '. ');
-  if (lang === 'ja' && animal.id === 'dog' && mode === 'both') {
-    bookVoice.play(lang, phrase, 1, () => speakWithBrowser(phrase));
-  } else {
-    speakWithBrowser(phrase);
-  }
+  bookVoice.play(lang, phrase, 1, () => speakWithBrowser(phrase));
 }
 function speakWithBrowser(phrase) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {

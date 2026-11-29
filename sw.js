@@ -1,9 +1,34 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'offline:' + scope.pathname + ':';
 const live = prefix + 'visited';
-const pack = prefix + 'games-book-voice-samples-v1';
+const pack = prefix + 'games-book-voice-all-v1';
 const marker = new URL('offline-ready', scope).href;
 const files = [
+  "assets/book-voices/animal-book-1.js",
+  "assets/book-voices/animal-book-10.js",
+  "assets/book-voices/animal-book-11.js",
+  "assets/book-voices/animal-book-12.js",
+  "assets/book-voices/animal-book-13.js",
+  "assets/book-voices/animal-book-14.js",
+  "assets/book-voices/animal-book-15.js",
+  "assets/book-voices/animal-book-16.js",
+  "assets/book-voices/animal-book-17.js",
+  "assets/book-voices/animal-book-18.js",
+  "assets/book-voices/animal-book-19.js",
+  "assets/book-voices/animal-book-2.js",
+  "assets/book-voices/animal-book-3.js",
+  "assets/book-voices/animal-book-4.js",
+  "assets/book-voices/animal-book-5.js",
+  "assets/book-voices/animal-book-6.js",
+  "assets/book-voices/animal-book-7.js",
+  "assets/book-voices/animal-book-8.js",
+  "assets/book-voices/animal-book-9.js",
+  "assets/book-voices/vehicle-book-1.js",
+  "assets/book-voices/vehicle-book-2.js",
+  "assets/book-voices/vehicle-book-3.js",
+  "assets/book-voices/vehicle-book-4.js",
+  "assets/book-voices/vehicle-book-5.js",
+  "assets/book-voices/vehicle-book-6.js",
   "assets/book-voice.js",
   "animal-book/voice/ja/いぬ。わんわん.mp3",
   "vehicle-book/voice/ja/ぱとかー.mp3",

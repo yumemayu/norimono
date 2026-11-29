@@ -1,7 +1,6 @@
 // Use the same media playback path for both books, with browser speech as a fallback.
-function createBookVoice(directory) {
+function createBookVoice() {
   const player = new Audio();
-  const base = new URL(directory, document.baseURI);
   let request = 0;
 
   return {
@@ -12,7 +11,9 @@ function createBookVoice(directory) {
     play(language, phrase, volume, fallback) {
       const current = ++request;
       player.pause();
-      player.src = new URL(language + '/' + encodeURIComponent(phrase) + '.mp3', base).href;
+      const encoded = window.bookVoiceClips?.[language + '/' + phrase];
+      if (!encoded) { fallback(); return; }
+      player.src = 'data:audio/mpeg;base64,' + encoded;
       player.volume = volume;
       player.play().catch(() => {
         if (current === request) fallback();
