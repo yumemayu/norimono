@@ -54,11 +54,45 @@
 @media(prefers-reduced-motion:reduce) {
   .card.play .vehicle-effect { animation: none; opacity: 1; }
 }
+
+#favorites-toggle {
+  display: block;
+  margin: 0 auto 12px;
+  padding: 8px 22px;
+  min-height: 52px;
+  background: #fff2c0;
+  border-color: #b9943b;
+  font-size: clamp(19px, 3vw, 26px);
+}
+#favorites-toggle[aria-pressed="true"] { background: #f9d878; }
+#favorites-empty { text-align: center; padding: 30px 12px; font-weight: 800; }
+.vehicle-card { position: relative; display: grid; min-width: 0; }
+.vehicle-card .card { width: 100%; padding-top: 44px; }
+.vehicle-card:nth-child(3n+2) .card { background: #f1f9ff; }
+.vehicle-card:nth-child(3n) .card { background: #fff2e9; }
+.vehicle-card .card.play { background: #fff3bc; }
+.vehicle-card .vehicle-effect { right: 54px; }
+.favorite-star {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  right: 5px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #fffdf5;
+  border-color: #d7bf77;
+  border-radius: 14px;
+  color: #78550c;
+  font-size: 26px;
+  line-height: 1;
+}
+.favorite-star[aria-pressed="true"] { background: #ffdf78; }
 </style></head><body><link rel="stylesheet" href="../assets/toddler-controls.css?v=6"><script src="../assets/toddler-controls.js?v=5" defer></script>
 <link rel="stylesheet" href="../assets/norimono-layout.css?v=3">
 <main data-game-audio class="norimono norimono-book">
 <header class="topbar"><h1 id="title">のりものずかん</h1><div class="tools"><button id="sound" aria-label="おとを けす" aria-pressed="false">🔊</button><button id="lang">English</button></div></header>
-<section id="browse"><p id="hint">すきな のりものを タップ！</p><div id="cards" class="cards"></div><div class="pager"><button class="arrow" id="page-prev" aria-label="まえの ページ">‹</button><span id="page-number"></span><button class="arrow" id="page-next" aria-label="つぎの ページ">›</button></div></section>
+<section id="browse"><button id="favorites-toggle" type="button" aria-pressed="false" aria-controls="cards">★ おきにいり</button><p id="hint">すきな のりものを タップ！</p><div id="cards" class="cards"></div><p id="favorites-empty" hidden></p><div class="pager"><button class="arrow" id="page-prev" aria-label="まえの ページ">‹</button><span id="page-number"></span><button class="arrow" id="page-next" aria-label="つぎの ページ">›</button></div></section>
 
 <p id="voice-status" role="status"></p>
 <script src="../assets/train-game-links.js" defer></script>
@@ -85,6 +119,33 @@ pages.push(newVehicles, [
 const $=s=>document.querySelector(s);let lang='ja',muted=false,page=0,audio,utterance;
 try{if(localStorage.getItem('norimono-lang')==='en')lang='en';}catch{}
 const words={ja:{title:'のりものずかん',hint:'すきな のりものを タップ！',tap:'タップで なまえを きこう！',back:'▦ いちらん',previous:'まえの のりもの',next:'つぎの のりもの',prevPage:'まえの ページ',nextPage:'つぎの ページ',mute:'おとを けす',unmute:'おとを だす'},en:{title:'Vehicle Book',hint:'Tap your favourite vehicle!',tap:'Tap to hear its name!',back:'▦ All vehicles',previous:'Previous vehicle',next:'Next vehicle',prevPage:'Previous page',nextPage:'Next page',mute:'Turn sound off',unmute:'Turn sound on'}};
+const favoritesKey = 'norimono-vehicle-favorites';
+const allVehicles = pages.flat();
+const vehicleNames = new Set(allVehicles.map(vehicle => vehicle.en));
+const favorites = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(favoritesKey) || '[]');
+  if (Array.isArray(saved)) saved.filter(name => vehicleNames.has(name)).forEach(name => favorites.add(name));
+} catch {}
+let showFavorites = false;
+let favoritePage = 0;
+const favoriteLabels = {
+  ja: { title: 'おきにいり', hint: 'あつめた のりものを タップ！', empty: 'のりものの ☆ を おすと、ここに はいるよ。', star: name => name + 'を おきにいりにする' },
+  en: { title: 'Favorites', hint: 'Tap a vehicle in your collection!', empty: 'Tap a vehicle’s ☆ to save it here.', star: name => 'Favorite ' + name }
+};
+function updateFavoriteStar(button, vehicle) {
+  const saved = favorites.has(vehicle.en);
+  button.textContent = saved ? '★' : '☆';
+  button.setAttribute('aria-pressed', String(saved));
+}
+function updateFavoritesToggle() {
+  const label = favoriteLabels[lang].title;
+  $('#favorites-toggle').textContent = '★ ' + label + ' (' + favorites.size + ')';
+  $('#favorites-toggle').setAttribute('aria-pressed', String(showFavorites));
+}
+function favoriteVehicles() {
+  return allVehicles.filter(vehicle => favorites.has(vehicle.en));
+}
 let activeEffect;
 let playTimer;
 const effectNotes = {
@@ -163,7 +224,17 @@ function render() {
   document.documentElement.lang = lang;
   document.title = w.title + ' | Hiiro';
   $('#title').textContent = w.title;
-  $('#hint').textContent = w.hint;
+  const labels = favoriteLabels[lang];
+  const savedVehicles = showFavorites ? favoriteVehicles() : [];
+  const total = showFavorites ? Math.ceil(savedVehicles.length / pageSize) : pages.length;
+  favoritePage = Math.min(favoritePage, Math.max(0, total - 1));
+  const currentPage = showFavorites ? favoritePage : page;
+  const visibleVehicles = showFavorites ? savedVehicles.slice(currentPage * pageSize, (currentPage + 1) * pageSize) : pages[page];
+  updateFavoritesToggle();
+  $('#hint').textContent = showFavorites ? labels.hint : w.hint;
+  $('#favorites-empty').textContent = labels.empty;
+  $('#favorites-empty').hidden = !showFavorites || savedVehicles.length > 0;
+  $('.pager').hidden = total < 2;
   $('#lang').textContent = lang === 'ja' ? 'English' : 'にほんご';
   $('#sound').textContent = muted ? '🔇' : '🔊';
   $('#sound').setAttribute('aria-label', muted ? w.unmute : w.mute);
@@ -173,7 +244,7 @@ function render() {
   document.querySelectorAll('[data-ja]').forEach(element => element.textContent = element.dataset[lang]);
   const cards = $('#cards');
   cards.replaceChildren();
-  pages[page].forEach(vehicle => {
+  visibleVehicles.forEach(vehicle => {
     const card = document.createElement('button');
     card.className = 'card ' + vehicle.motion;
     const img = document.createElement('img');
@@ -191,16 +262,49 @@ function render() {
       card.append(mark);
     }
     card.addEventListener('click', () => playCard(vehicle, card));
-    cards.append(card);
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'favorite-star';
+    star.setAttribute('aria-label', labels.star(vehicle[lang]));
+    updateFavoriteStar(star, vehicle);
+    star.addEventListener('click', () => {
+      if (favorites.has(vehicle.en)) favorites.delete(vehicle.en);
+      else favorites.add(vehicle.en);
+      try { localStorage.setItem(favoritesKey, JSON.stringify([...favorites])); } catch {}
+      if (showFavorites) {
+        stopPlayback();
+        render();
+        (cards.querySelector('.favorite-star') || $('#favorites-toggle')).focus();
+      } else {
+        updateFavoriteStar(star, vehicle);
+        updateFavoritesToggle();
+      }
+    });
+    const wrapper = document.createElement('div');
+    wrapper.className = 'vehicle-card';
+    wrapper.append(card, star);
+    cards.append(wrapper);
   });
-  $('#page-number').textContent = (page + 1) + ' / ' + pages.length;
+  $('#page-number').textContent = (currentPage + 1) + ' / ' + total;
 }
 
 function turnPage(direction) {
   stopPlayback();
-  page = (page + direction + pages.length) % pages.length;
+  if (showFavorites) {
+    const total = Math.ceil(favoriteVehicles().length / pageSize);
+    if (!total) return;
+    favoritePage = (favoritePage + direction + total) % total;
+  } else {
+    page = (page + direction + pages.length) % pages.length;
+  }
   render();
 }
+$('#favorites-toggle').onclick = () => {
+  stopPlayback();
+  showFavorites = !showFavorites;
+  favoritePage = 0;
+  render();
+};
 $('#lang').onclick = () => {
   lang = lang === 'ja' ? 'en' : 'ja';
   try { localStorage.setItem('norimono-lang', lang); } catch {}
