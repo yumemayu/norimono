@@ -26,6 +26,8 @@
 .card.play .vehicle-effect { animation: vehicle-effect .85s ease-out; }
 .card.play.lift .vehicle-effect { animation: rotor-air .85s linear; }
 .card.play.bike img { animation: bike-roll .85s ease-in-out; }
+.card.play.street img { animation: street-roll .85s ease-in-out; }
+@keyframes street-roll { 42%, 60% { transform: translateX(13%); } }
 .card.play.bus img { animation: bus-roll .85s ease-in-out; }
 .card.play.lift img { animation: takeoff .85s ease-in-out; }
 .card.play.crane img { animation: crane-rock .85s ease-in-out; }
@@ -76,7 +78,10 @@ const pages = [];
 for (let start = 0; start < vehicles.length; start += pageSize) {
   pages.push(vehicles.slice(start, start + pageSize));
 }
-pages.push(newVehicles);
+pages.push(newVehicles, [
+  {ja: 'ゆうびんしゃ', en: 'Postal van', motion: 'street', mark: '✉️', effect: 'mail', src: './postal-van.webp'},
+  {ja: 'タクシー', en: 'Taxi', motion: 'street', mark: '💡', effect: 'taxi', src: './taxi.webp'}
+]);
 const $=s=>document.querySelector(s);let lang='ja',muted=false,page=0,audio,utterance;
 try{if(localStorage.getItem('norimono-lang')==='en')lang='en';}catch{}
 const words={ja:{title:'のりものずかん',hint:'すきな のりものを タップ！',tap:'タップで なまえを きこう！',back:'▦ いちらん',previous:'まえの のりもの',next:'つぎの のりもの',prevPage:'まえの ページ',nextPage:'つぎの ページ',mute:'おとを けす',unmute:'おとを だす'},en:{title:'Vehicle Book',hint:'Tap your favourite vehicle!',tap:'Tap to hear its name!',back:'▦ All vehicles',previous:'Previous vehicle',next:'Next vehicle',prevPage:'Previous page',nextPage:'Next page',mute:'Turn sound off',unmute:'Turn sound on'}};
@@ -88,6 +93,8 @@ const effectNotes = {
   engine: [[0, 80, 150, .31, 'triangle']],
   rotor: [[0, 110, 92, .09, 'triangle'], [.1, 106, 90, .09, 'triangle'], [.2, 102, 87, .09, 'triangle']],
   horn: [[0, 340, 340, .14, 'triangle'], [.14, 330, 330, .14, 'triangle']],
+  mail: [[0, 440, 520, .13, 'sine'], [.14, 660, 820, .16, 'sine']],
+  taxi: [[0, 410, 410, .11, 'triangle'], [.13, 460, 460, .14, 'triangle']],
   crane: [[0, 540, 710, .17, 'sine'], [.17, 710, 850, .16, 'sine']]
 };
 function stopVoice() {
