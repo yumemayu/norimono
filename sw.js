@@ -1,9 +1,10 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'offline:' + scope.pathname + ':';
 const live = prefix + 'visited';
-const pack = prefix + 'games-animal-book-v5';
+const pack = prefix + 'games-animal-feed-v1';
 const marker = new URL('offline-ready', scope).href;
 const files = [
+  "animal-feed/index.html",
   "animal-book/food-sprites.webp",
   "animal-book/cat.webp",
   "animal-book/chick.webp",

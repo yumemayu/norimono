@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>どうぶつ ごはんどうぞ！</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f8e9;color:#403620;font:700 1rem system-ui,sans-serif}
+main{width:min(100%,1000px);margin:auto;padding:14px}
+a,button{font:inherit;color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header a,summary{padding:10px 12px;min-height:44px}
+h1{font-size:clamp(1.4rem,4vw,2.25rem);margin:6px 0}
+.play{display:grid;gap:12px;align-items:center}
+.scene{position:relative;display:grid;place-items:center;min-height:clamp(250px,48svh,490px);isolation:isolate;overflow:hidden;border:4px solid white;border-radius:34px;background:radial-gradient(ellipse at 25% 18%,#fffadb 0 9%,transparent 10%),linear-gradient(#dff2f8 69%,#d5ebad 69%);text-align:center}
+#animal-button{display:block;background:none;border:0;padding:0 10px 6px;width:min(90vw,460px)}
+#animal{display:block;width:min(76%,380px);height:clamp(170px,31svh,340px);object-fit:contain;margin:10px auto}
+#animal-name{display:block;font-size:clamp(1.35rem,4vw,2rem);margin-bottom:8px}
+#heart{position:absolute;right:13%;top:13%;font-size:clamp(2rem,8vw,4rem);color:#bc5063;opacity:0;pointer-events:none}
+.actions{display:grid;gap:10px;justify-items:stretch}
+button{cursor:pointer;touch-action:manipulation;border:2px solid #92713c;background:#fff8e4;border-radius:22px;min-height:52px}
+button:focus-visible,a:focus-visible{outline:4px solid #265d78;outline-offset:4px}
+#food{display:grid;justify-items:center;align-content:center;gap:2px;background:#fff1aa;min-height:158px;font-size:1.25rem}
+#food:active{background:#ffe47f}
+.food-art{width:clamp(124px,28vw,174px);aspect-ratio:1;background:url('../animal-book/food-sprites.webp') var(--sprite) / 400% 300%;display:block}
+#next-animal{background:#e0efd0;font-size:1.05rem}
+#reaction{margin:0;text-align:center;min-height:1.5em}
+.flying-food{position:fixed;z-index:3;margin:0;pointer-events:none}
+details{margin-top:12px;background:#fff;border-radius:15px}
+details button{margin:0 6px 10px 10px;padding:8px 14px;min-height:44px}
+@media(min-width:640px) and (orientation:landscape){.play{grid-template-columns:1fr minmax(175px,28%)}.scene{min-height:min(62svh,490px)}}
+@media(prefers-reduced-motion:reduce){.flying-food{display:none}}
+</style>
+<link rel="stylesheet" href="../assets/train-game-links.css?v=2">
+<script src="../assets/train-game-links.js" defer></script>
+</head>
+<body>
+<main>
+<header><h1 id="title">どうぶつ ごはんどうぞ！</h1><a id="book" href="../animal-book/">どうぶつずかん</a></header>
+<div class="play">
+  <div class="scene">
+    <button id="animal-button" type="button"><img id="animal" src="../animal-book/monkey.webp" alt=""><span id="animal-name">さる</span></button>
+    <span id="heart" aria-hidden="true">♥</span>
+  </div>
+  <div class="actions">
+    <button id="food" type="button"><span class="food-art" id="food-art" aria-hidden="true"></span><span id="food-name"></span></button>
+    <p id="reaction" role="status"></p>
+    <button id="next-animal" type="button"></button>
+  </div>
+</div>
+<details><summary id="settings">おとなのせってい</summary><button id="sound" type="button"></button><button id="lang" type="button"></button></details>
+<nav class="hiiro-links" aria-label="ゲームと ずかん"></nav>
+</main>
+<script>
+const animals = [
+  {id:'monkey', sprite:1, mouth:[.72,.42], ja:['さる','バナナ'], en:['Monkey','Banana']},
+  {id:'rabbit', sprite:5, mouth:[.65,.51], ja:['うさぎ','にんじん'], en:['Rabbit','Carrot']},
+  {id:'squirrel', sprite:3, mouth:[.76,.49], ja:['りす','どんぐり'], en:['Squirrel','Acorn']},
+  {id:'panda', sprite:10, mouth:[.55,.39], ja:['ぱんだ','ささ'], en:['Panda','Bamboo']}
+];
+const words = {
+  ja:{title:'どうぶつ ごはんどうぞ！',book:'どうぶつずかん',next:'つぎの どうぶつ →',settings:'おとなのせってい',on:'🔊 おとあり',off:'🔇 おとなし',lang:'English',ready:'ごはんを タップ！',happy:'おいしい！'},
+  en:{title:'Feed the Animals!',book:'Animal Book',next:'Next animal →',settings:'Grown-up settings',on:'🔊 Sound on',off:'🔇 Sound off',lang:'にほんご',ready:'Tap the food!',happy:'Yummy!'}
+};
+const byId = id => document.getElementById(id);
+const get = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const save = (key,value) => { try { localStorage.setItem(key,value); } catch {} };
+let lang = get('norimono-lang') === 'en' ? 'en' : 'ja';
+let sound = get('norimono-feed-sound') !== 'off';
+let index = 0;
+let flight, jump, hearts, output, audio;
+let sequence = 0;
+
+function render() {
+  const animal = animals[index];
+  const copy = words[lang];
+  document.documentElement.lang = lang;
+  document.title = copy.title;
+  for (const id of ['title','book','settings','lang']) byId(id).textContent = copy[id];
+  byId('animal').src = '../animal-book/' + animal.id + '.webp';
+  byId('animal-name').textContent = animal[lang][0];
+  byId('animal-button').setAttribute('aria-label', lang === 'ja' ? animal.ja[0] + 'を タップ' : 'Tap ' + animal.en[0].toLowerCase());
+  byId('food-name').textContent = animal[lang][1];
+  byId('food-art').style.setProperty('--sprite', (animal.sprite % 4 / 3 * 100) + '% ' + (Math.floor(animal.sprite / 4) * 50) + '%');
+  byId('next-animal').textContent = copy.next;
+  byId('sound').textContent = sound ? copy.on : copy.off;
+  byId('sound').setAttribute('aria-pressed', String(sound));
+  byId('reaction').textContent = copy.ready;
+}
+
+function clearReaction() {
+  sequence++;
+  flight?.cancel();
+  jump?.cancel();
+  hearts?.cancel();
+  output?.disconnect();
+  output = null;
+}
+
+function scheduleBites(token,delay) {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!sound || !Audio) return;
+  try {
+    audio ??= new Audio();
+    audio.resume().then(() => {
+      if (token !== sequence) return;
+      const gain = audio.createGain();
+      output = gain;
+      gain.gain.value = .12;
+      gain.connect(audio.destination);
+      const length = Math.ceil(audio.sampleRate * .09);
+      const sample = audio.createBuffer(1,length,audio.sampleRate);
+      const data = sample.getChannelData(0);
+      for (let i=0;i<length;i++) data[i] = (2 * Math.random() - 1) * Math.sin(Math.PI * i / length) ** 2;
+      const start = audio.currentTime + delay / 1000;
+      [410,320,365].forEach((frequency,i) => {
+        const bite = audio.createBufferSource();
+        const filter = audio.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = frequency;
+        bite.buffer = sample;
+        bite.connect(filter).connect(gain);
+        bite.onended = () => {
+          bite.disconnect();
+          filter.disconnect();
+          if (i === 2 && output === gain) {
+            gain.disconnect();
+            output = null;
+          }
+        };
+        bite.start(start + i * .12);
+      });
+    }).catch(() => {});
+  } catch {}
+}
+
+function celebrate() {
+  byId('reaction').textContent = words[lang].happy;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducedMotion) jump = byId('animal').animate([{transform:'scale(1)'},{transform:'translateY(-12px) scale(1.07)'},{transform:'scale(1)'}],420);
+  hearts = byId('heart').animate([{opacity:1},{opacity:1},{opacity:0}],880);
+}
+
+function feed() {
+  // Finish the current bite, then the same food button is ready again.
+  if (flight?.playState === 'running') return;
+  clearReaction();
+  const animal = animals[index];
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const duration = reducedMotion ? 0 : 420;
+  scheduleBites(sequence,duration);
+  if (reducedMotion) { celebrate(); return; }
+  const food = byId('food-art');
+  const from = food.getBoundingClientRect();
+  const to = byId('animal').getBoundingClientRect();
+  const sprite = food.cloneNode();
+  sprite.removeAttribute('id');
+  sprite.classList.add('flying-food');
+  Object.assign(sprite.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px'});
+  document.body.append(sprite);
+  const x = to.left + to.width * animal.mouth[0] - from.left - from.width / 2;
+  const y = to.top + to.height * animal.mouth[1] - from.top - from.height / 2;
+  flight = sprite.animate([
+    {transform:'translate(0,0) scale(1)'},
+    {transform:'translate('+x+'px,'+y+'px) scale(.22)'}
+  ],{duration,easing:'ease-in'});
+  flight.oncancel = () => sprite.remove();
+  flight.onfinish = () => { sprite.remove(); celebrate(); };
+}
+
+const animalActions = {
+  monkey:{ ja:'さるの ダンス！', en:'Monkey dance!', moves:['rotate(-12deg)','rotate(12deg)','rotate(-10deg)'] },
+  rabbit:{ ja:'ぴょん、ぴょん！', en:'Hop, hop!', moves:['translateY(-34px)','translateY(0)','translateY(-23px)'] },
+  squirrel:{ ja:'りすの くるっ！', en:'Squirrel twirl!', moves:['rotate(-16deg)','scaleX(-1)','rotate(15deg)'] },
+  panda:{ ja:'ごろん、ごろん！', en:'Roll, roll!', moves:['translateX(-16px) rotate(-25deg)','translateX(15px) rotate(24deg)','rotate(-12deg)'] }
+};
+
+function playAnimal() {
+  if (flight?.playState === 'running') return;
+  jump?.cancel();
+  hearts?.cancel();
+  const action = animalActions[animals[index].id];
+  byId('reaction').textContent = action[lang];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    hearts = byId('heart').animate([{opacity:1},{opacity:0}],650);
+    return;
+  }
+  const poses = ['none', ...action.moves, 'none'].map(transform => ({transform}));
+  jump = byId('animal').animate(poses,{duration:650,easing:'ease-in-out'});
+}
+
+byId('animal-button').onclick = playAnimal;
+byId('food').onclick = feed;
+byId('next-animal').onclick = () => { clearReaction(); index = (index + 1) % animals.length; render(); };
+byId('lang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; save('norimono-lang',lang); render(); };
+byId('sound').onclick = () => { sound = !sound; save('norimono-feed-sound',sound ? 'on' : 'off'); clearReaction(); render(); };
+window.addEventListener('pagehide',clearReaction);
+render();
+</script>
+</body>
+</html>

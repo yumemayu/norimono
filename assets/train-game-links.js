@@ -8,6 +8,7 @@
     ['./', '🚃', 'のりもの しゅっぱつ！', 'Vehicles, Go!', '#ffedb6'],
     ['vehicle-book/', '📖', 'のりものずかん', 'Vehicle Book', '#d4eee1'],
     ['animal-book/', '🐾', 'どうぶつずかん', 'Animal Book', '#e7edc9'],
+    ['animal-feed/', '🍌', 'どうぶつ ごはんどうぞ！', 'Feed the Animals!', '#fff1aa'],
     ['train-gacha/', '🎁', 'でんしゃガチャ', 'Surprise Trains', '#f7dce8'],
     ['train-bento/', '🍱', 'でんしゃのおべんとうばこ', 'Train Bento Box', '#fce2ca'],
     ['train-pairs/', '🚆', 'でんしゃペア', 'Train Pairs', '#d7ecfa'],
