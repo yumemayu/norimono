@@ -379,6 +379,7 @@ html:lang(ja) .pwa-en, html:not(:lang(ja)) .pwa-ja { display: none; }
 <nav class="hiiro-links" aria-label="ほかの のりものゲーム"></nav>
 <footer class="feedback"><a id="feedback-link" href="https://clubs.place/f/fS6twrevaLxr9ZI38eKpOUpW" target="_blank" rel="noopener noreferrer">ご要望を送る</a></footer>
 </main>
+<script src="./assets/book-voice.js?v=2"></script>
 <script>
 const routes = {
   train: { name: 'しんかんせん', stops: ['はな えき', 'にじ えき', 'ほし えき', 'うみ えき', 'もり えき', 'ゆき えき', 'つき えき'] },
@@ -535,25 +536,45 @@ const departureSirens = [
 const arrivalSound = [[660, 660, 0, .14], [523, 523, .17, .20]];
 const doorChime = [[880, 880, 0, .16], [660, 660, .18, .26]];
 const fanfare = [[523, 523, 0, .16], [659, 659, .16, .16], [784, 784, .32, .16], [1047, 1047, .48, .36]];
-// Vehicle voices: the spoken name when the vehicle appears or is tapped.
-// Register a vehicle here to give it a voice.
+// Vehicle voices: Momo's recorded voice (from the vehicle book) saying the
+// vehicle name when it appears or is tapped. Register a vehicle here to
+// give it a voice; the phrase must match a clip in assets/book-voices.
+// Browser speech is the fallback until the clips load.
 const vehicleVoices = {
   ambulance: { ja: 'きゅうきゅうしゃ', en: 'Ambulance' },
 };
+const vehicleVoicePlayer = typeof createBookVoice === 'function' ? createBookVoice() : null;
+let vehicleClipsRequested = false;
+function loadVehicleClips() {
+  if (vehicleClipsRequested) return;
+  vehicleClipsRequested = true;
+  for (let n = 1; n <= 6; n++) {
+    const script = document.createElement('script');
+    script.src = 'assets/book-voices/vehicle-book-' + n + '.js';
+    document.head.appendChild(script);
+  }
+}
+loadVehicleClips();
 function speakVehicle(vehicleKind) {
   const voice = vehicleVoices[vehicleKind];
   if (!voice || muted || Number(volume.value) === 0) return;
-  const speech = window.speechSynthesis;
-  if (!speech || !window.SpeechSynthesisUtterance) return;
-  const line = new SpeechSynthesisUtterance(voice[lang] || voice.ja);
-  line.lang = lang === 'en' ? 'en-US' : 'ja-JP';
-  line.rate = 0.92;
-  line.pitch = 1.15;
-  line.volume = Math.min(1, Number(volume.value) / 100 + 0.3);
-  const match = speech.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang));
-  if (match) line.voice = match;
-  speech.cancel();
-  speech.speak(line);
+  const phrase = voice[lang] || voice.ja;
+  const level = Math.min(1, Number(volume.value) / 100 + 0.3);
+  const fallback = () => {
+    const speech = window.speechSynthesis;
+    if (!speech || !window.SpeechSynthesisUtterance) return;
+    const line = new SpeechSynthesisUtterance(phrase);
+    line.lang = lang === 'en' ? 'en-US' : 'ja-JP';
+    line.rate = 0.92;
+    line.pitch = 1.15;
+    line.volume = level;
+    const match = speech.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang));
+    if (match) line.voice = match;
+    speech.cancel();
+    speech.speak(line);
+  };
+  if (vehicleVoicePlayer) vehicleVoicePlayer.play(lang, phrase, level, fallback);
+  else fallback();
 }
 function celebrate() {
   const colors = ['#ff6b81', '#ffd166', '#4db2e8', '#7bc96f', '#c792ea'];
