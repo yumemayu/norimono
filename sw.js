@@ -1,7 +1,7 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'offline:' + scope.pathname + ':';
 const live = prefix + 'visited';
-const pack = prefix + 'games-book-voice-all-v1';
+const pack = prefix + 'games-book-voice-all-v2';
 const marker = new URL('offline-ready', scope).href;
 const files = [
   "assets/book-voices/animal-book-1.js",
@@ -29,7 +29,9 @@ const files = [
   "assets/book-voices/vehicle-book-4.js",
   "assets/book-voices/vehicle-book-5.js",
   "assets/book-voices/vehicle-book-6.js",
+  "assets/animal-voices.js",
   "assets/book-voice.js",
+  "assets/game-voices.js",
   "animal-book/voice/ja/いぬ。わんわん.mp3",
   "vehicle-book/voice/ja/ぱとかー.mp3",
   "animal-book/koala.webp",
