@@ -536,18 +536,34 @@ const departureSirens = [
 const arrivalSound = [[660, 660, 0, .14], [523, 523, .17, .20]];
 const doorChime = [[880, 880, 0, .16], [660, 660, .18, .26]];
 const fanfare = [[523, 523, 0, .16], [659, 659, .16, .16], [784, 784, .32, .16], [1047, 1047, .48, .36]];
-// Vehicle voices: Momo's recorded voice (from the vehicle book) saying the
-// vehicle name when it appears or is tapped. Register a vehicle here to
-// give it a voice; the phrase must match a clip in assets/book-voices.
-// Browser speech is the fallback until the clips load.
+// Vehicle voices: the vehicle name is spoken when it appears or is tapped.
+// Japanese uses the TTSMaker clips in assets/game-voices.js (keyed by kind,
+// trains by colour variant). English and any missing clip fall back to the
+// vehicle-book clips, then to browser speech.
 const vehicleVoices = {
+  train: { ja: 'しんかんせん', en: 'Shinkansen' },
+  bus: { ja: 'ろせんばす', en: 'City bus' },
+  police: { ja: 'ぱとかー', en: 'Police car' },
   ambulance: { ja: 'きゅうきゅうしゃ', en: 'Ambulance' },
+  helicopter: { ja: 'へりこぷたー', en: 'Helicopter' },
+  plane: { ja: 'ひこうき', en: 'Airplane' },
+  fire: { ja: 'しょうぼうしゃ', en: 'Fire engine' },
+  ladder: { ja: 'はしごしゃ', en: 'Ladder truck' },
+  garbage: { ja: 'ごみしゅうしゅうしゃ', en: 'Garbage truck' },
+  excavator: { ja: 'しょべるかー', en: 'Excavator' },
+  dump: { ja: 'だんぷかー', en: 'Dump truck' },
+  mixer: { ja: 'みきさーしゃ', en: 'Mixer truck' },
+  delivery: { ja: 'たくはいとらっく', en: 'Delivery truck' },
 };
 const vehicleVoicePlayer = typeof createBookVoice === 'function' ? createBookVoice() : null;
+const gameVoicePlayer = new Audio();
 let vehicleClipsRequested = false;
 function loadVehicleClips() {
   if (vehicleClipsRequested) return;
   vehicleClipsRequested = true;
+  const gameScript = document.createElement('script');
+  gameScript.src = 'assets/game-voices.js?v=1';
+  document.head.appendChild(gameScript);
   for (let n = 1; n <= 6; n++) {
     const script = document.createElement('script');
     script.src = 'assets/book-voices/vehicle-book-' + n + '.js';
@@ -556,10 +572,21 @@ function loadVehicleClips() {
 }
 loadVehicleClips();
 function speakVehicle(vehicleKind) {
-  const voice = vehicleVoices[vehicleKind];
-  if (!voice || muted || Number(volume.value) === 0) return;
-  const phrase = voice[lang] || voice.ja;
+  if (muted || Number(volume.value) === 0) return;
   const level = Math.min(1, Number(volume.value) / 100 + 0.3);
+  const clipKey = vehicleKind === 'train' ? 'train-' + (trainVariant?.id || 'blue') : vehicleKind;
+  const gameClip = lang === 'ja' ? window.gameVoiceClips?.[clipKey] : null;
+  if (gameClip) {
+    gameVoicePlayer.pause();
+    gameVoicePlayer.src = 'data:audio/mpeg;base64,' + gameClip;
+    gameVoicePlayer.volume = level;
+    gameVoicePlayer.play().catch(() => {});
+    return;
+  }
+  const voice = vehicleVoices[vehicleKind];
+  if (!voice) return;
+  let phrase = voice[lang] || voice.ja;
+  if (vehicleKind === 'train' && trainVariant) phrase = lang === 'en' ? trainVariant.en : trainVariant.name;
   const fallback = () => {
     const speech = window.speechSynthesis;
     if (!speech || !window.SpeechSynthesisUtterance) return;
